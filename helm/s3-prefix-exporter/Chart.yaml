@@ -1,0 +1,20 @@
+apiVersion: v2
+name: s3-exporter
+description: A Helm chart for S3 Prefix Exporter - Prometheus exporter for S3 prefix metrics
+type: application
+version: 1.5.0
+appVersion: "v1.5.0"
+home: https://github.com/armanfeyzi/s3-exporter
+sources:
+- https://github.com/armanfeyzi/s3-exporter
+maintainers:
+- name: Arman Feyzi
+  email: feyziarman@gmail.com
+keywords:
+- prometheus
+- exporter
+- s3
+- aws
+- monitoring
+annotations:
+  category: Monitoring

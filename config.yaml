@@ -1,0 +1,14 @@
+patterns:
+- "s3://example-bucket/logs/*"
+- pattern: "s3://example-bucket/logs/date=.*/"
+  interval: "1d"
+  interval_lookback: 7
+
+cache_ttl: 300
+poll_interval: 600
+mode: "poller"
+max_prefixes_per_pattern: 200
+port: 8080
+log_level: "INFO"
+enable_daily_breakdown: false
+daily_breakdown_days: 30

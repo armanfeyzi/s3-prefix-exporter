@@ -1,0 +1,191 @@
+# Default values for s3-prefix-exporter
+# This is a YAML-formatted file.
+
+# Image configuration
+image:
+  repository: armanfeyzi/s3-prefix-exporter
+  pullPolicy: IfNotPresent
+  tag: "v1.5.0"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Application configuration
+config:
+  patterns:
+  # Example with interval configuration for continuous time-series data
+  - pattern: "s3://example-bucket/logs/date=.*/"
+    interval: "1d"
+    interval_lookback: 30
+  - "s3://example-bucket/logs/*"
+  cache_ttl: 600
+  poll_interval: 600
+  mode: "poller"
+  max_prefixes_per_pattern: 400
+  port: 8080
+  log_level: "INFO"
+  aws_region: ""
+  enable_daily_breakdown: true
+  daily_breakdown_days: 30
+
+# Service account configuration
+serviceAccount:
+  create: true
+  annotations:
+    # For AWS EKS IRSA
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/s3-prefix-exporter-role
+  name: ""
+
+# Pod security context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+
+# Container security context
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+    - ALL
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 8080
+  targetPort: http-metrics
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: "/metrics"
+
+# Ingress configuration
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+  - host: s3-prefix-exporter.local
+    paths:
+    - path: /
+      pathType: Prefix
+  tls: []
+
+# Resource limits and requests
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+
+# Horizontal Pod Autoscaler
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Replica count (ignored if autoscaling is enabled)
+replicaCount: 1
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Pod annotations
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: "/metrics"
+
+# Pod labels
+podLabels: {}
+
+# Liveness probe configuration
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http-metrics
+  initialDelaySeconds: 30
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 3
+
+# Readiness probe configuration
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: http-metrics
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# Environment variables
+env: []
+  # - name: AWS_REGION
+  #   value: "us-east-1"
+
+# Environment variables from secrets/configmaps
+envFrom: []
+
+# Additional volumes
+volumes: []
+
+# Additional volume mounts
+volumeMounts: []
+
+# Pod disruption budget
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Network policy
+networkPolicy:
+  enabled: true
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: monitoring
+    - namespaceSelector:
+        matchLabels:
+          name: prometheus
+    ports:
+    - protocol: TCP
+      port: 8080
+
+# ServiceMonitor for Prometheus Operator
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+  path: /metrics
+  labels:
+    release: prometheus # Required for Prometheus Operator discovery
+  annotations: {}
+
+# Prometheus rules
+prometheusRule:
+  enabled: false
+  labels: {}
+  annotations: {}
+  rules: []
+    # - alert: S3PrefixExporterDown
+    #   expr: up{job="s3-prefix-exporter"} == 0
+    #   for: 5m
+    #   labels:
+    #     severity: critical
+    #   annotations:
+    #     summary: "S3 Prefix Exporter is down"
